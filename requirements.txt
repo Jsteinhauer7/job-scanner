@@ -1,0 +1,6 @@
+flask
+flask-sqlalchemy
+requests
+pydantic
+gunicorn
+psycopg2-binary
