@@ -1,0 +1,4 @@
+jobs_market.db
+__pycache__/
+*.pyc
+.env

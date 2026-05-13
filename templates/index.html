@@ -1,0 +1,143 @@
+{% extends 'base.html' %}
+{% block content %}
+
+<!-- Stats -->
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-3">
+        <div class="stat-card">
+            <div class="stat-num">{{ total }}</div>
+            <div class="stat-label">Jobs Scanned</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="stat-card">
+            <div class="stat-num" style="color:#00ff8c; text-shadow: 0 0 20px rgba(0,255,140,0.6);">{{ salary_count }}</div>
+            <div class="stat-label">With Salary Info</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="stat-card">
+            <div class="stat-num" style="color:#ffd060; text-shadow: 0 0 20px rgba(255,200,50,0.6);">
+                {% if avg_salary %}${{ '{:,}'.format(avg_salary) }}{% else %}—{% endif %}
+            </div>
+            <div class="stat-label">Avg Salary</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="stat-card">
+            <div class="stat-num" style="color:#f472b6; text-shadow: 0 0 20px rgba(244,114,182,0.6);">{{ top_skills|length }}</div>
+            <div class="stat-label">Skills Tracked</div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <!-- Skill Chart -->
+    <div class="col-lg-7">
+        <div class="card p-4 h-100">
+            <h5 class="mb-3">Top In-Demand Skills</h5>
+            {% if top_skills %}
+                <canvas id="skillChart" height="260"></canvas>
+            {% else %}
+                <p style="opacity:0.4; text-align:center; margin-top:60px;">Hit "Scan Jobs Now" to load data.</p>
+            {% endif %}
+        </div>
+    </div>
+    <!-- Top Skills List -->
+    <div class="col-lg-5">
+        <div class="card p-4 h-100">
+            <h5 class="mb-3">Skill Rankings</h5>
+            {% if top_skills %}
+                {% for skill, count in top_skills %}
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span style="font-size:0.9rem;">{{ loop.index }}. {{ skill }}</span>
+                    <div class="d-flex align-items-center gap-2">
+                        <div class="rank-bar" style="width:{{ (count / top_skills[0][1] * 120)|int }}px;"></div>
+                        <span class="rank-count">{{ count }}</span>
+                    </div>
+                </div>
+                {% endfor %}
+            {% else %}
+                <p style="opacity:0.4; text-align:center; margin-top:60px;">No data yet.</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Job Table -->
+<div class="card p-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="mb-0">Job Listings <span style="color:#666; font-size:0.85rem; font-weight:400;">({{ jobs|length }} shown)</span></h5>
+        <form action="/" method="GET" class="d-flex gap-2">
+            <input type="text" name="search" value="{{ search }}" class="form-control" placeholder="Search title, company, skill..." style="width:260px;">
+            <button type="submit" class="btn btn-outline-secondary btn-sm">Search</button>
+            {% if search %}<a href="/" class="btn btn-outline-danger btn-sm">Clear</a>{% endif %}
+        </form>
+    </div>
+
+    {% if jobs %}
+        {% for job in jobs[:50] %}
+        <div class="job-row">
+            <div class="d-flex justify-content-between align-items-start">
+                <div style="flex:1;">
+                    <a href="{{ job.url }}" target="_blank" class="job-title text-decoration-none">{{ job.title }}</a>
+                    <div class="job-company mt-1">{{ job.company }}
+                        {% if job.date_posted %}<span style="opacity:0.4;"> · {{ job.date_posted }}</span>{% endif %}
+                    </div>
+                    <div class="mt-2">
+                        {% for skill in job.skills.split(',') %}
+                            {% if skill.strip() %}
+                                <span class="skill-tag">{{ skill.strip() }}</span>
+                            {% endif %}
+                        {% endfor %}
+                    </div>
+                </div>
+                <div class="text-end ms-3">
+                    {% if job.salary_text %}
+                        <span class="salary-badge">{{ job.salary_text }}</span>
+                    {% else %}
+                        <span style="font-size:0.78rem; color:#444;">No salary listed</span>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+        {% if jobs|length > 50 %}
+            <p class="text-center mt-3" style="opacity:0.4; font-size:0.85rem;">Showing 50 of {{ jobs|length }} — use search to filter</p>
+        {% endif %}
+    {% else %}
+        <p class="text-center" style="opacity:0.4; margin:40px 0;">
+            {% if search %}No jobs match "{{ search }}"{% else %}No jobs yet — click "Scan Jobs Now" above{% endif %}
+        </p>
+    {% endif %}
+</div>
+
+<script>
+{% if top_skills %}
+const ctx = document.getElementById('skillChart').getContext('2d');
+new Chart(ctx, {
+    type: 'bar',
+    data: {
+        labels: {{ top_skills | map(attribute=0) | list | tojson }},
+        datasets: [{
+            label: 'Job Postings',
+            data: {{ top_skills | map(attribute=1) | list | tojson }},
+            backgroundColor: 'rgba(0,220,255,0.35)',
+            borderColor: 'rgba(0,220,255,0.9)',
+            borderWidth: 1,
+            borderRadius: 6
+        }]
+    },
+    options: {
+        indexAxis: 'y',
+        responsive: true,
+        plugins: { legend: { display: false } },
+        scales: {
+            x: { ticks: { color: '#4a8a99' }, grid: { color: 'rgba(0,220,255,0.06)' } },
+            y: { ticks: { color: '#a0e8f8' }, grid: { display: false } }
+        }
+    }
+});
+{% endif %}
+</script>
+{% endblock %}
